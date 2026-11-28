@@ -461,6 +461,45 @@ def test_soil_parameter_scaling() -> None:
     assert intercept > 5.0
 
 
+def test_stiff_buried_body_implicit_stability() -> None:
+    """Test G: Stiff deeply-buried lightweight body remains stable without bouncing up."""
+    xml = """
+    <mujoco>
+      <option timestep="0.002" gravity="0 0 -9.81" integrator="implicitfast"/>
+      <worldbody>
+        <body name="light_plate" pos="0 0 0">
+          <freejoint/>
+          <geom type="box" size="0.08 0.06 0.01" mass="0.25"/>
+          <body name="light_flap" pos="0.08 0 0">
+            <joint name="flap_hinge" type="hinge" axis="0 1 0" damping="0.001"/>
+            <geom type="box" size="0.02 0.05 0.005" mass="0.015"/>
+          </body>
+        </body>
+      </worldbody>
+    </mujoco>
+    """
+    model = mujoco.MjModel.from_xml_string(xml)
+    data = mujoco.MjData(model)
+    engine = GranularEngine(
+        model,
+        medium=GranularMedium.dry_sand(surface_z=0.10, v_reg=0.01),
+        target_patch_size=0.015,
+    )
+    max_fz = 0.0
+    max_vz = -1e9
+    with engine.attached():
+        for _ in range(250):  # 0.5 s
+            mujoco.mj_step(model, data)
+            max_fz = max(max_fz, float(abs(engine.last_stats["net_force"][2])))
+            max_vz = max(max_vz, float(data.qvel[2]))
+    assert np.all(np.isfinite(data.qpos))
+    assert np.all(np.isfinite(data.qvel))
+    # Must NOT suffer explicit Euler velocity-reversal launch upward out of sand
+    assert max_vz < 0.05, f"Unphysical upward bounce velocity: {max_vz:.4f} m/s"
+    assert data.xpos[1, 2] <= 0.005, f"Body ejected upward: z={data.xpos[1, 2]:.4f} m"
+    assert max_fz < 50.0, f"Explicit force spike detected: max |Fz|={max_fz:.1f} N"
+
+
 def run_all_and_report(make_plot: bool = False) -> None:
     """Run all validation benchmarks, print summary tables, and optionally plot."""
     print("=== Test A: Flat Plate Drag & Lift vs Angle of Attack ===")

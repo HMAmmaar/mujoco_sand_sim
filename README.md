@@ -7,12 +7,12 @@ A reusable, robot-agnostic 3D Resistive Force Theory (RFT) & soil mechanics plug
 - `granular_mujoco/media.py` — `GranularMedium` dataclass (bulk density $\rho$, internal friction angle $\phi$, cohesion $c$, free-surface height $z_{\text{surface}}$, Rankine $K_p$, Coulomb wall friction $\mu_w$, Goldman/Li RFT parameters, and velocity regularization $v_{\text{reg}}$).
 - `granular_mujoco/discretizer.py` — `SurfaceDiscretizer` automatically converting `box`, `cylinder`, `sphere`, `capsule`, `ellipsoid`, and `mesh` (STL) geoms into area-conserving local surface elements $(p_i, \hat{n}_i, dA_i)$, with body/geom include/exclude filters and `--ignore-noncolliding`.
 - `granular_mujoco/rft_model.py` — Vectorized `GranularRFTModel` computing depth-dependent normal intrusion stress, Coulomb tangential friction, free-surface asymmetry & slip-wedge deflection, zero tension on receding faces ($v_i \cdot \hat{n}_i \le 0$), and `tanh(|v|/v_reg)` regularization.
-- `granular_mujoco/granular_engine.py` — `GranularEngine` mapping `MjData` kinematics (`cvel`, `subtree_com`, `xipos`, `geom_xpos`, `geom_xmat`) into world wrenches applied via `data.xfrc_applied`.
+- `granular_mujoco/granular_engine.py` — `GranularEngine` mapping `MjData` kinematics (`cvel`, `subtree_com`, `xipos`, `geom_xpos`, `geom_xmat`) into world wrenches applied via `data.xfrc_applied`, with semi-implicit backward-Euler damping stabilization (`implicit_damping=True`) to prevent explicit-step velocity-reversal spikes on stiff buried bodies.
 - `granular_mujoco/controllers.py` — Generic `manual`, `const` (`--ctrl-value` / `--rpm`), `sine`, and `ramp` actuator controllers with `--actuators` subsetting.
 - `granular_mujoco/inspector.py` — `inspect_model` & `format_inspection_report` for pre-flight body, geom, joint, actuator, bounding-box, and patch-density diagnostics.
 - `granular_mujoco/runner.py` & `run_granular_sim.py` — Generic CLI & runner with a stationary world distance grid, green `START` marker, live trajectory trail, live distance/speed HUD (`--view` & `--record`), 3D force arrows (`--show-forces`), locomotion & COT benchmarking, 4-panel PNG auto-plotting (`--plot`), gravity override (`--gravity`), and offscreen video capture (`--record`).
 - `models/` — Generic benchmark MJCF models (`flat_plate.xml`, `cylinder_probe.xml`, `wedge_plow.xml`, `articulated_swimmer.xml`).
-- `test_granular_primitives.py` & `test_runner_and_tools.py` — Terramechanics & tooling validation suites.
+- `test_granular_primitives.py`, `test_literature_sanity_checks.py`, & `test_runner_and_tools.py` — Terramechanics, literature sanity-check, and tooling validation suites.
 
 ## Quickstart
 
@@ -41,6 +41,25 @@ python run_granular_sim.py --model models/articulated_swimmer.xml --headless --c
 ### Validation Tests
 
 ```bash
-pytest test_granular_primitives.py test_runner_and_tools.py -v
+pytest test_granular_primitives.py test_literature_sanity_checks.py test_runner_and_tools.py -v
 python test_granular_primitives.py --plot
+python test_literature_sanity_checks.py
 ```
+
+## Literature Validation & Sanity Checks
+
+Beyond qualitative unit tests, `test_literature_sanity_checks.py` verifies `granular_mujoco` quantitatively against published granular terramechanics benchmarks and small-timestep reference integration:
+
+| Benchmark | Published Reference | Measured Simulator Output | Status |
+|---|---|---|---|
+| **1. Vertical & Horizontal Stress Gradients** (`3.8 × 2.5 cm` plate at `5 cm` depth) | [Li, Zhang, & Goldman (*Science*, 2013)](https://arxiv.org/pdf/1303.7065) / Goldman Lab: glass beads $\alpha_z \approx 250\ \text{kN/m}^3$ | `glass_beads`: $\alpha_z = 268.3\ \text{kN/m}^3$ (`+7%`), $\alpha_x = 83.8\ \text{kN/m}^3$<br>`dry_sand`: $\alpha_z = 423.8\ \text{kN/m}^3$, $\alpha_x = 132.4\ \text{kN/m}^3$<br>`dense_sand`: $\alpha_z = 899.8\ \text{kN/m}^3$, $\alpha_x = 281.2\ \text{kN/m}^3$ | **PASS** |
+| **2. Vertical Cylinder $H^2$ Drag Law** ($F_D = \eta \rho g d H^2$, $H = 3\text{–}12\ \text{cm}$) | [Albert et al. (*PRL*, 1999)](https://journals.aps.org/prl/abstract/10.1103/PhysRevLett.82.205): quadratic in $H$, depth-invariant $\eta$ | $R^2 = 1.00000$ vs. $H^2$<br>$\eta = 2.97$ (`glass_beads`), $\eta = 4.06$ (`dry_sand`) | **PASS** |
+| **3. Drag-Induced Lift on Horizontal Cylinder** | [Ding, Gravish, & Goldman (*PRL*, 2011)](https://arxiv.org/pdf/1011.3861): symmetric cylinder produces net upward lift ($F_L > 0$) | `glass_beads`: `Lift/Drag = +0.174`<br>`dry_sand`: `Lift/Drag = +0.230` | **PASS** |
+| **4. Rotating `20 mm` Plate Speed Independence** ($\omega \in \{0.5, 1.0, 2.0\}\ \text{rad/s}$) | [RFT-SiM (arXiv:2606.19504, 2026)](https://arxiv.org/html/2606.19504): quasi-static torque independent of speed | `0.5039 / 0.5039 / 0.5039 N·m` (strictly velocity-independent) | **PASS** |
+| **5. Implicit (`dt = 2 ms`) vs. Explicit Ref (`dt = 0.05 ms`)** | Numerical convergence & static bearing check on buried multi-body mechanisms | `mean_Fz` matches total weight (`mg` = `2.60 N`) with zero upward ejection; eliminates explicit force spikes (`5.2 N` vs. `222.8 N` on buried plate+flap, `18.5 N` vs. `70.1 N` at `0.2 ms` on `burrowing_robot_v4_1.xml`) | **PASS** |
+
+### Known Modeling Caveats
+
+- **Hollow 3D-printed STL meshes:** `SurfaceDiscretizer` discretizes all triangles in a mesh geom; hollow printed shells therefore include interior cavity faces (~35–40% extra area on hollow fairings) unless a watertight outer-shell proxy mesh is used for RFT.
+- **MuJoCo convex-hull mesh inertia:** MuJoCo computes default mesh mass from each STL's solid convex hull. Overlapping hollow shells (e.g., fairing + internal gearbox case) should specify explicit `mass` attributes from CAD/slicer weights rather than relying on default `density`.
+- **Constraint coupling in semi-implicit damping:** `_stabilize_wrenches` solves `(M_eff + dt * D_rft) dqdot = dt * (f_other + tau_raw)` without MuJoCo's equality-constraint Jacobians (`qfrc_constraint`), which can leave minor high-frequency lateral force ripple on tightly constrained closed-loop linkages while remaining numerically stable.

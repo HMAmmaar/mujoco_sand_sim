@@ -40,8 +40,10 @@ class GranularEngine:
         auto_gravity: bool = True,
         ignore_noncolliding: bool = False,
         cache_patch_vis: bool = False,
+        implicit_damping: bool = True,
     ) -> None:
         self.model = model
+        self.implicit_damping = bool(implicit_damping)
         base_medium = medium if medium is not None else GranularMedium()
         if auto_gravity and base_medium.gravity is None:
             gz = abs(float(model.opt.gravity[2]))
@@ -178,6 +180,147 @@ class GranularEngine:
             )
         return body_wrenches, patch_forces, stats
 
+    def _stabilize_wrenches(
+        self,
+        data: mujoco.MjData,
+        body_wrenches: np.ndarray,
+        patch_forces: np.ndarray,
+        r_com: np.ndarray,
+        vel_world: np.ndarray,
+        active_mask: np.ndarray,
+    ) -> np.ndarray:
+        """Apply semi-implicit (backward-Euler) RFT damping stabilization.
+
+        MuJoCo applies ``data.xfrc_applied`` explicitly over ``dt``, which
+        causes severe velocity-reversal overshoot, upward ratcheting, and
+        ``QACC`` blowups whenever ``(F_rft / v_reg) * dt / m > 1`` (common for
+        buried or lightweight bodies).
+
+        We assemble the exact symmetric positive semi-definite 6x6 spatial
+        secant damping matrix ``C_b`` per active body, project it to generalized
+        coordinates ``D_rft = sum J_b^T C_b J_b``, solve the coupled
+        backward-Euler step ``(M_eff + dt * D_rft) dqdot = dt * (f_other + tau_raw)``,
+        and return the equivalent wrenches ``w_eff = w_raw - C_b (J_b dqdot)``.
+        At steady state (``dqdot = 0``), ``w_eff == w_raw`` identically.
+        """
+        nv = int(self.model.nv)
+        dt = float(self.model.opt.timestep)
+        if nv == 0 or dt <= 0.0 or not np.any(active_mask):
+            return body_wrenches
+
+        v_a = vel_world[active_mask]
+        f_a = patch_forces[active_mask]
+        r_a = r_com[active_mask]
+        bids_a = self._body_ids[active_mask]
+
+        v_sq = np.einsum("ij,ij->i", v_a, v_a)
+        diss = np.maximum(0.0, -np.einsum("ij,ij->i", f_a, v_a))
+        c_i = diss / np.maximum(v_sq, 1e-12)
+
+        M = np.zeros((nv, nv), dtype=np.float64)
+        if hasattr(data, "qM"):
+            mujoco.mj_fullM(self.model, M, data.qM)
+        else:
+            mujoco.mj_fullM(self.model, data, M)
+
+        M_eff = M
+        M_eff[np.arange(nv), np.arange(nv)] += dt * self.model.dof_damping
+
+        D_rft = np.zeros((nv, nv), dtype=np.float64)
+        tau_raw = np.zeros(nv, dtype=np.float64)
+        jacp = np.zeros((3, nv), dtype=np.float64)
+        jacr = np.zeros((3, nv), dtype=np.float64)
+        body_C: dict[int, np.ndarray] = {}
+        body_J: dict[int, np.ndarray] = {}
+        eye3 = np.eye(3, dtype=np.float64)
+
+        for b_raw in self._managed_bodies:
+            b = int(b_raw)
+            mask = bids_a == b
+            if not np.any(mask):
+                continue
+            cb = c_i[mask]
+            rb = r_a[mask]
+            c_sum = float(np.sum(cb))
+            if c_sum <= 0.0:
+                continue
+            cr = np.sum(cb[:, None] * rb, axis=0)
+            r_sq = np.einsum("ij,ij->i", rb, rb)
+            C_rr = float(np.sum(cb * r_sq)) * eye3 - (rb.T * cb) @ rb
+            S = np.array(
+                [
+                    [0.0, -cr[2], cr[1]],
+                    [cr[2], 0.0, -cr[0]],
+                    [-cr[1], cr[0], 0.0],
+                ],
+                dtype=np.float64,
+            )
+            C6 = np.zeros((6, 6), dtype=np.float64)
+            C6[:3, :3] = c_sum * eye3
+            C6[:3, 3:] = -S
+            C6[3:, :3] = S
+            C6[3:, 3:] = C_rr
+
+            mujoco.mj_jacBodyCom(self.model, data, jacp, jacr, b)
+            J6 = np.vstack([jacp, jacr])
+            D_rft += J6.T @ C6 @ J6
+            tau_raw += J6.T @ body_wrenches[b]
+            body_C[b] = C6
+            body_J[b] = J6
+
+        if not body_C:
+            return body_wrenches
+
+        f_other = -data.qfrc_bias + data.qfrc_passive
+        if self.model.nu > 0:
+            gain = self.model.actuator_gainprm[:, 0]
+            b0 = self.model.actuator_biasprm[:, 0]
+            b1 = self.model.actuator_biasprm[:, 1]
+            b2 = self.model.actuator_biasprm[:, 2]
+            ctrl = data.ctrl.copy()
+            clim = self.model.actuator_ctrllimited.astype(bool)
+            if np.any(clim):
+                ctrl[clim] = np.clip(
+                    ctrl[clim],
+                    self.model.actuator_ctrlrange[clim, 0],
+                    self.model.actuator_ctrlrange[clim, 1],
+                )
+            f_act = (
+                gain * ctrl
+                + b0
+                + b1 * data.actuator_length
+                + b2 * data.actuator_velocity
+            )
+            flim = self.model.actuator_forcelimited.astype(bool)
+            if np.any(flim):
+                f_act[flim] = np.clip(
+                    f_act[flim],
+                    self.model.actuator_forcerange[flim, 0],
+                    self.model.actuator_forcerange[flim, 1],
+                )
+            trn_joint = int(mujoco.mjtTrn.mjTRN_JOINT)
+            for a_idx in range(self.model.nu):
+                if int(self.model.actuator_trntype[a_idx]) == trn_joint:
+                    jid = int(self.model.actuator_trnid[a_idx, 0])
+                    dof = int(self.model.jnt_dofadr[jid])
+                    gear = float(self.model.actuator_gear[a_idx, 0])
+                    f_other[dof] += gear * float(f_act[a_idx])
+                    if float(b2[a_idx]) < 0.0:
+                        M_eff[dof, dof] += dt * gear * gear * (-float(b2[a_idx]))
+
+        lhs = M_eff + dt * D_rft
+        rhs = dt * (f_other + tau_raw)
+        try:
+            dqdot = np.linalg.solve(lhs, rhs)
+        except np.linalg.LinAlgError:
+            return body_wrenches
+
+        w_eff = body_wrenches.copy()
+        for b, C6 in body_C.items():
+            dv6 = body_J[b] @ dqdot
+            w_eff[b] = body_wrenches[b] - C6 @ dv6
+        return w_eff
+
     def apply_forces(self, data: mujoco.MjData, mode: str = "replace") -> dict[str, Any]:
         """Compute granular wrenches and write them to ``data.xfrc_applied``.
 
@@ -190,7 +333,65 @@ class GranularEngine:
         if mode not in ("replace", "add"):
             raise ValueError(f"mode must be 'replace' or 'add', got {mode!r}")
 
-        body_wrenches, _, stats = self.compute_forces(data)
+        if self.patches.num_patches == 0:
+            _, _, stats = self.compute_forces(data)
+            return stats
+
+        pos_world, normal_world, r_com, vel_world = self.compute_patch_kinematics(data)
+        patch_forces, details = self.rft_model.compute_patch_forces(
+            pos_world=pos_world,
+            normal_world=normal_world,
+            vel_world=vel_world,
+            area=self.patches.area,
+            medium=self.medium,
+        )
+        patch_torques = np.cross(r_com, patch_forces)
+
+        body_wrenches = np.zeros((self.model.nbody, 6), dtype=np.float64)
+        np.add.at(body_wrenches[:, :3], self._body_ids, patch_forces)
+        np.add.at(body_wrenches[:, 3:], self._body_ids, patch_torques)
+
+        if self.implicit_damping:
+            body_wrenches = self._stabilize_wrenches(
+                data=data,
+                body_wrenches=body_wrenches,
+                patch_forces=patch_forces,
+                r_com=r_com,
+                vel_world=vel_world,
+                active_mask=details["active_mask"],
+            )
+
+        net_force = np.sum(body_wrenches[self._managed_bodies, :3], axis=0)
+        net_torque = np.sum(body_wrenches[self._managed_bodies, 3:], axis=0)
+        # Body-level dissipated power using applied wrenches
+        b_omega = data.cvel[self._managed_bodies, :3]
+        b_vsub = data.cvel[self._managed_bodies, 3:]
+        b_subcom = data.subtree_com[self.model.body_rootid[self._managed_bodies]]
+        b_com = data.xipos[self._managed_bodies]
+        b_v = b_vsub + np.cross(b_omega, b_com - b_subcom)
+        dissipated_power = float(
+            -np.sum(body_wrenches[self._managed_bodies, :3] * b_v)
+            - np.sum(body_wrenches[self._managed_bodies, 3:] * b_omega)
+        )
+
+        stats = {
+            "num_patches": self.patches.num_patches,
+            "num_submerged": details["num_submerged"],
+            "num_active": details["num_active"],
+            "net_force": net_force,
+            "net_torque": net_torque,
+            "dissipated_power": max(0.0, dissipated_power),
+        }
+        self.last_stats = stats
+        self.last_body_wrenches = body_wrenches
+        if self.cache_patch_vis:
+            active_mask = details["active_mask"]
+            self.last_active_patch_pos = (
+                pos_world[active_mask].copy()
+                if np.any(active_mask)
+                else np.zeros((0, 3), dtype=np.float64)
+            )
+
         if self._managed_bodies.size > 0:
             if mode == "replace":
                 data.xfrc_applied[self._managed_bodies] = body_wrenches[
