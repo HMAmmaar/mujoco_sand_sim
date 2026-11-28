@@ -311,7 +311,24 @@ class GranularEngine:
         lhs = M_eff + dt * D_rft
         rhs = dt * (f_other + tau_raw)
         try:
-            dqdot = np.linalg.solve(lhs, rhs)
+            # Enforce active MuJoCo equality constraints (gear couplings, 4-bar loop
+            # closures, welds) via a KKT saddle-point solve so unconstrained implicit
+            # damping never hallucinates braking on constrained linkage/paddle bodies.
+            ne = int(getattr(data, "ne", 0))
+            nefc = int(getattr(data, "nefc", 0))
+            if ne > 0 and nefc >= ne and data.efc_J.size == nefc * nv:
+                J_eq = data.efc_J[: ne * nv].reshape(ne, nv)
+                scale = max(float(np.max(np.abs(np.diag(lhs)))), 1.0)
+                kkt = np.zeros((nv + ne, nv + ne), dtype=np.float64)
+                kkt[:nv, :nv] = lhs
+                kkt[:nv, nv:] = J_eq.T
+                kkt[nv:, :nv] = J_eq
+                kkt[nv:, nv:] = -1e-9 * scale * np.eye(ne, dtype=np.float64)
+                kkt_rhs = np.zeros(nv + ne, dtype=np.float64)
+                kkt_rhs[:nv] = rhs
+                dqdot = np.linalg.solve(kkt, kkt_rhs)[:nv]
+            else:
+                dqdot = np.linalg.solve(lhs, rhs)
         except np.linalg.LinAlgError:
             return body_wrenches
 

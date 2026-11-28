@@ -22,3 +22,7 @@ dev = [
 
 [tool.setuptools.packages.find]
 include = ["granular_mujoco*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

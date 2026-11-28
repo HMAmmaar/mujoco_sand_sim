@@ -26,7 +26,7 @@ from granular_mujoco.runner import _MotionTracker, _update_scene_overlays
 import run_granular_sim
 
 
-MODELS_DIR = Path(__file__).resolve().parent / "models"
+MODELS_DIR = Path(__file__).resolve().parent.parent / "models"
 
 
 def test_control_modes_and_actuator_subset() -> None:

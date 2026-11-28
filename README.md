@@ -11,8 +11,10 @@ A reusable, robot-agnostic 3D Resistive Force Theory (RFT) & soil mechanics plug
 - `granular_mujoco/controllers.py` — Generic `manual`, `const` (`--ctrl-value` / `--rpm`), `sine`, and `ramp` actuator controllers with `--actuators` subsetting.
 - `granular_mujoco/inspector.py` — `inspect_model` & `format_inspection_report` for pre-flight body, geom, joint, actuator, bounding-box, and patch-density diagnostics.
 - `granular_mujoco/runner.py` & `run_granular_sim.py` — Generic CLI & runner with a stationary world distance grid, green `START` marker, live trajectory trail, live distance/speed HUD (`--view` & `--record`), 3D force arrows (`--show-forces`), locomotion & COT benchmarking, 4-panel PNG auto-plotting (`--plot`), gravity override (`--gravity`), and offscreen video capture (`--record`).
-- `models/` — Generic benchmark MJCF models (`flat_plate.xml`, `cylinder_probe.xml`, `wedge_plow.xml`, `articulated_swimmer.xml`).
-- `test_granular_primitives.py`, `test_literature_sanity_checks.py`, & `test_runner_and_tools.py` — Terramechanics, literature sanity-check, and tooling validation suites.
+- `models/` — Generic benchmark MJCF models (`flat_plate.xml`, `cylinder_probe.xml`, `wedge_plow.xml`, `articulated_swimmer.xml`) and burrowing robot XML/STL models.
+- `tests/` — Terramechanics, literature sanity-check, and tooling validation suites (`test_granular_primitives.py`, `test_literature_sanity_checks.py`, `test_runner_and_tools.py`).
+- `experiments/` — Burrowing robot v4.2 ablation and design-iteration scripts (`test_v4_2_fixes.py`, `test_v4_2_breakthrough.py`, `test_v4_2_winner.py`).
+- `reports/` — Simulation outputs organized per run (`reports/v4_1/<run>/`, `reports/v4_2/<run>/`, `reports/validation/`), each bundling its video (`.mp4`), 4-panel plot (`_report.png`), and telemetry log (`_log.npz`).
 
 ## Quickstart
 
@@ -41,9 +43,9 @@ python run_granular_sim.py --model models/articulated_swimmer.xml --headless --c
 ### Validation Tests
 
 ```bash
-pytest test_granular_primitives.py test_literature_sanity_checks.py test_runner_and_tools.py -v
-python test_granular_primitives.py --plot
-python test_literature_sanity_checks.py
+pytest -v
+python tests/test_granular_primitives.py --plot
+python tests/test_literature_sanity_checks.py
 ```
 
 ## Literature Validation & Sanity Checks

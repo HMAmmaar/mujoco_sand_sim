@@ -13,13 +13,18 @@ from __future__ import annotations
 
 import json
 import struct
+import sys
 from pathlib import Path
 import numpy as np
 
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 from granular_mujoco import SimulationConfig, run_simulation
 
-ROOT = Path(__file__).resolve().parent
 MODELS = ROOT / "models"
+REPORTS = ROOT / "reports" / "v4_2"
 
 
 def write_binary_stl(path: Path, triangles: np.ndarray) -> None:
@@ -163,6 +168,8 @@ def make_variant_xml(
 
 
 def run_case(name: str, xml_path: Path, rpm: float, record: bool = False):
+    run_dir = REPORTS / name
+    run_dir.mkdir(parents=True, exist_ok=True)
     cfg = SimulationConfig(
         model_path=str(xml_path),
         surface_z=0.06,
@@ -179,9 +186,9 @@ def run_case(name: str, xml_path: Path, rpm: float, record: bool = False):
         video_width=960,
         video_height=720,
         video_fps=30,
-        plot_path=str(ROOT / f"{name}_report.png") if record else None,
-        record_path=str(ROOT / f"{name}.mp4") if record else None,
-        output_path=str(ROOT / f"{name}_log.npz"),
+        plot_path=str(run_dir / f"{name}_report.png") if record else None,
+        record_path=str(run_dir / f"{name}.mp4") if record else None,
+        output_path=str(run_dir / f"{name}_log.npz"),
     )
     _, s = run_simulation(cfg)
     dx, dy, dz = [v * 1000.0 for v in s["displacement_m"]]
@@ -199,34 +206,33 @@ def main() -> None:
     base_xml = (MODELS / "burrowing_robot_v4_1.xml").read_text(encoding="utf-8")
     build_sandfish_fairing_stl(MODELS / "fairing_v4_2_test.stl")
 
-    # Variant A: Fix #1 only (flipped hinge stop, driven at -60 RPM)
-    xml_a = MODELS / "v4_2_test_A_flipped_stop.xml"
-    xml_a.write_text(make_variant_xml(base_xml, flip_stop=True), encoding="utf-8")
-
-    # Variant B: Fix #1 + #2 (flipped stop + slim Paddle_Base clevis + 1.25x longer folding flap)
-    xml_b = MODELS / "v4_2_test_B_slim_clevis_flap.xml"
-    xml_b.write_text(
-        make_variant_xml(base_xml, flip_stop=True, slim_paddle_base=True, flap_scale_x=1.25),
-        encoding="utf-8",
-    )
-
-    # Variant C: Fix #1 + #2 + #3/#4 (full v4.2 candidate with asymmetric sandfish fairing)
-    xml_c = MODELS / "v4_2_test_C_full_sandfish.xml"
-    xml_c.write_text(
-        make_variant_xml(
+    def make_cfg(rng: str, stiff: str, sandfish: bool, flap_scale: float = 1.25, density: int = 1100) -> str:
+        txt = make_variant_xml(
             base_xml,
-            flip_stop=True,
+            flip_stop=False,
             slim_paddle_base=True,
-            flap_scale_x=1.25,
-            use_sandfish_fairing=True,
-        ),
-        encoding="utf-8",
-    )
+            flap_scale_x=flap_scale,
+            use_sandfish_fairing=sandfish,
+        )
+        txt = txt.replace('density="450"', f'density="{density}"')
+        txt = txt.replace(
+            'range="-1.45 0.0" damping="0.001" stiffness="0.0005"',
+            f'range="{rng}" damping="0.0005" stiffness="{stiff}"',
+        )
+        return txt
 
-    print("\n=== RUNNING 4.0s SAND BURROWING ABLATION (depth=60mm, -60 RPM) ===")
-    run_case("v4_2_A_flipped_stop", xml_a, rpm=-60.0, record=False)
-    run_case("v4_2_B_slim_clevis_flap", xml_b, rpm=-60.0, record=False)
-    run_case("v4_2_C_full_sandfish", xml_c, rpm=-60.0, record=True)
+    cases = [
+        ("v4_2_D_fwd60_passive", make_cfg("-1.45 0.0", "0.0005", sandfish=True), +60.0),
+        ("v4_2_E_fwd60_spring",  make_cfg("-1.10 0.0", "0.05",   sandfish=True), +60.0),
+        ("v4_2_F_rev60_spring",  make_cfg("-1.10 0.0", "0.05",   sandfish=True), -60.0),
+        ("v4_2_G_fwd60_v41hull", make_cfg("-1.10 0.0", "0.05",   sandfish=False), +60.0),
+    ]
+
+    print("\n=== RUNNING 4.0s PHASE-FIXED ABLATION (depth=60mm) ===")
+    for name, txt, rpm in cases:
+        p = MODELS / f"{name}.xml"
+        p.write_text(txt, encoding="utf-8")
+        run_case(name, p, rpm=rpm, record=False)
 
 
 if __name__ == "__main__":

@@ -14,8 +14,13 @@ import argparse
 import math
 from pathlib import Path
 import struct
+import sys
 import tempfile
 from typing import Sequence
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
 
 import mujoco
 import numpy as np
@@ -28,7 +33,7 @@ from granular_mujoco import (
 )
 
 
-MODELS_DIR = Path(__file__).resolve().parent / "models"
+MODELS_DIR = ROOT_DIR / "models"
 
 
 def _linear_fit_r2(x: Sequence[float], y: Sequence[float]) -> tuple[float, float, float]:
@@ -578,7 +583,8 @@ def run_all_and_report(make_plot: bool = False) -> None:
         ax1.legend(fontsize=9)
 
         fig.tight_layout()
-        out_img = Path(__file__).resolve().parent / "validation_rft_benchmarks.png"
+        out_img = ROOT_DIR / "reports" / "validation" / "validation_rft_benchmarks.png"
+        out_img.parent.mkdir(parents=True, exist_ok=True)
         fig.savefig(out_img, dpi=150)
         print(f"Saved benchmark plot to {out_img}")
 
