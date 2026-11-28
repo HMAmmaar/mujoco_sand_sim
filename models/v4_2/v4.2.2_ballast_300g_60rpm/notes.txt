@@ -1,0 +1,1 @@
+Change vs v4.2.1: Added +300 g ballast (total 852 g) to keep the 36 mm paddles buried below upward granular lift while limiting crank torque (~0.70 N·m peak).

@@ -1,0 +1,1 @@
+Change vs v4.2.1: Added +1,500 g ballast (total 2,052 g) to test mass required for ~100% subsurface burial against drag-induced upward granular lift.

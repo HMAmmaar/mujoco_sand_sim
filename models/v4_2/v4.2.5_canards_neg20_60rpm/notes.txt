@@ -1,0 +1,1 @@
+Change vs v4.2.1: Added fixed Tu-144 style -20 deg nose dive-canards (32x28x2 mm each side at X=+58 mm) ahead of COM to test aerodynamic-style dive stabilization.

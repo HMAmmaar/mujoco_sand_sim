@@ -1,0 +1,1 @@
+v5.0.0 Real Fusion 360 Mole-Shoulder CAD: Ruled linear waisted fairing (X=[-120,+56]), keyhole anti-rotation Paddle_Base_v5.0 with dual 0/-85 deg stops, vertical 3mm Paddle_Flap_v5.0, snap-fits + 2 M3 captive hex bosses.

@@ -1,0 +1,1 @@
+Change vs v4.2.1: Shifted 4-bar linkage +55 mm forward AND canted both Paddle_Flap_v4.2 blades -20 deg to combine forward paddle placement with dive-angle bias.

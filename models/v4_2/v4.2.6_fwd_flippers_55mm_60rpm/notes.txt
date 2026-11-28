@@ -1,0 +1,1 @@
+Change vs v4.2.1: Shifted entire 4-bar linkage & gears +55 mm forward (mole shoulder placement, vertical 0 deg flaps) to place paddle reaction ahead of rear tail.
