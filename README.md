@@ -65,3 +65,65 @@ Beyond qualitative unit tests, `test_literature_sanity_checks.py` verifies `gran
 - **Hollow 3D-printed STL meshes:** `SurfaceDiscretizer` discretizes all triangles in a mesh geom; hollow printed shells therefore include interior cavity faces (~35–40% extra area on hollow fairings) unless a watertight outer-shell proxy mesh is used for RFT.
 - **MuJoCo convex-hull mesh inertia:** MuJoCo computes default mesh mass from each STL's solid convex hull. Overlapping hollow shells (e.g., fairing + internal gearbox case) should specify explicit `mass` attributes from CAD/slicer weights rather than relying on default `density`.
 - **Constraint coupling in semi-implicit damping:** `_stabilize_wrenches` solves `(M_eff + dt * D_rft) dqdot = dt * (f_other + tau_raw)` without MuJoCo's equality-constraint Jacobians (`qfrc_constraint`), which can leave minor high-frequency lateral force ripple on tightly constrained closed-loop linkages while remaining numerically stable.
+
+---
+## Folder Layout (post‑reorganization)
+```
+├── granular_mujoco/          # Core physics/RFT package
+├── models/                   # MJCF XML & STL models
+├── tests/                    # Validation suites (pytest)
+├── experiments/              # Burrowing‑robot design‑iteration scripts
+├── reports/                  # Simulation outputs, grouped per run
+│   ├── validation/           # Benchmark plot(s)
+│   ├── v4_1/                 # Baseline & variant runs for v4.1
+│   └── v4_2/                 # Ablation & breakthrough runs for v4.2
+├── run_granular_sim.py       # CLI entry‑point
+├── pyproject.toml
+├── README.md
+└── .gitignore
+```
+All test scripts now live under `tests/` and experiment scripts under `experiments/`.  The `reports/` tree mirrors the original flat layout but groups each run’s video (`.mp4`), 4‑panel plot (`_report.png`), and telemetry log (`_log.npz`) inside its own folder.
+
+---
+## Running Experiments & Accessing Reports
+- **Run an experiment** (e.g., the v4.2 ablation suite):
+  ```bash
+  python experiments/test_v4_2_fixes.py
+  ```
+  The script automatically writes its outputs to `reports/v4_2/<run_name>/`.
+
+- **Inspect a specific run** after execution, e.g.:
+  ```bash
+  explorer reports/v4_2/v4_2_I_thin3mm_inphase
+  ```
+  You will find:
+  * `v4_2_I_thin3mm_inphase.mp4` – high‑resolution video of the simulation
+  * `v4_2_I_thin3mm_inphase_report.png` – 4‑panel engineering summary
+  * `v4_2_I_thin3mm_inphase_log.npz` – raw telemetry data (loadable with `np.load`)
+
+- **Headless benchmarking** remains unchanged; the CLI still supports `--headless`, `--plot`, and `--record` flags, with outputs landing in the appropriate `reports/` sub‑folder.
+
+---
+## Quick Reference for Common Commands
+```bash
+# Model inspection (no simulation)
+python run_granular_sim.py --model models/articulated_swimmer.xml --inspect
+
+# Interactive viewer with force arrows
+python run_granular_sim.py --model models/articulated_swimmer.xml --view --depth 0.10 --show-forces
+
+# Headless run with video & plot (outputs to reports/…)
+python run_granular_sim.py \
+    --model models/articulated_swimmer.xml \
+    --headless --ctrl-mode sine --sin-amp 0.55 --sin-freq 1.5 \
+    --gravity 0 --depth 0.10 --duration 3.0 \
+    --record --plot
+
+# Run the full test suite
+pytest -v
+```
+
+---
+## Reference Documentation
+The rest of this README (package description, literature validation, known modeling caveats) remains unchanged.
+
