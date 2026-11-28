@@ -1,0 +1,14 @@
+Iteration: v4.1.6 — Revert to +60 RPM & Original Flap Stop (Passive, Pre-KKT)
+Phase 3: Reverting to +60 RPM + Adding a Spring Return Bias (v4.1.6 - v4.1.9)
+
+Thought Process:
+Because passive sand lag killed -60 RPM on the fast outer stroke, we reverted to +60 RPM and the original v4.1 hinge stop direction so the flap works during the longer, slower inner stroke.
+
+Changes from Previous (v4.1.5):
+- Reverted flap hinge stop back to [-1.45, 0.0] rad (passive k=0.0005).
+- Switched crank spin back to +60 RPM.
+- Kept slim clevis, 1.25x flap, and sandfish fairing (density=1100).
+
+Results (Pre-KKT solver, 4.0 s, depth=60 mm):
+- dX = +1.31 mm (+0.33 mm/s), dY = +0.66 mm, dZ = +12.82 mm
+- Peak torque = 0.437 N*m, Work = 2.51 J

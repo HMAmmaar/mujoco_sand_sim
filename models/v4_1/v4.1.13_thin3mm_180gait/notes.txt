@@ -1,0 +1,13 @@
+Iteration: v4.1.13 — Thin 3 mm Blade + Sandfish Hull, 180 deg Alternating Gait (Pre-KKT)
+Phase 4: Thin 3 mm Blade & 180 deg Alternating Gait Ablation (v4.1.10 - v4.1.13)
+
+Thought Process:
+Test the thin 3 mm folding blade + sandfish hull with the 180 deg alternating crawl gait to measure torque reduction and forward progress before enclosing BE_Base.
+
+Changes from Previous (v4.1.12):
+- Phase-shifted bottom linkage by 180 deg (alternating crawl gait); all paddle and hull geometry identical to v4.1.12.
+
+Results (Pre-KKT solver, 4.0 s, depth=60 mm):
+- dX = +1.94 mm (+0.49 mm/s), dY = -0.83 mm, dZ = +20.55 mm
+- Peak torque = 0.193 N*m, Work = 1.89 J
+- Takeaway: Switching to a 3 mm blade collapses recovery drag (~18:1 ratio) and slashes crank torque by ~35-40%.

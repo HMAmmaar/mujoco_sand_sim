@@ -1,0 +1,14 @@
+Iteration: v4.1.4 — Slim Clevis & 1.25x Flap (-60 RPM, Pre-KKT)
+Phase 2: Flipping the Flap Stop & Testing a Sandfish Snout (v4.1.3 - v4.1.5)
+
+Thought Process:
+The rigid v4.1 Paddle_Base block was dragging backwards during recovery. Replacing it with a minimal 6 mm clevis and shifting that blade area onto the folding Paddle_Flap should increase forward-to-recovery drag asymmetry.
+
+Changes from Previous (v4.1.3):
+- Replaced bulky Paddle_Base STL with a slim 6 mm box clevis (10 x 36 x 6 mm).
+- Scaled Paddle_Flap X-span by 1.25x.
+- Kept flipped stop [0.0, +1.45] rad at -60 RPM.
+
+Results (Pre-KKT solver, 4.0 s, depth=60 mm):
+- dX = -1.65 mm (backwards, -0.41 mm/s), dY = -0.17 mm, dZ = +3.45 mm
+- Peak torque = 0.510 N*m, Work = 3.12 J

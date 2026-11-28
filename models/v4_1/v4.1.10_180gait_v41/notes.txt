@@ -1,0 +1,12 @@
+Iteration: v4.1.10 — 180-deg Alternating Crawl Gait on v4.1 Hardware (Pre-KKT)
+Phase 4: Thin 3 mm Blade & 180 deg Alternating Gait Ablation (v4.1.10 - v4.1.13)
+
+Thought Process:
+Test whether phase-shifting the bottom crank by 180 deg (alternating crawl gait: one paddle pushing while the fairing + opposite paddle anchor) outperforms the 0 deg in-phase breaststroke with zero hardware changes.
+
+Changes from Previous (v4.1.1 baseline):
+- Original untouched v4.1 hardware (+60 RPM), with bottom linkage (Gear_2 / BE_bot / CF_bot) phase-shifted 180 deg out of phase.
+
+Results (Pre-KKT solver, 4.0 s, depth=60 mm):
+- dX = +1.44 mm (+0.36 mm/s), dY = +0.27 mm, dZ = +6.56 mm
+- Peak torque = 0.337 N*m (down from 0.531 N*m because only one paddle strokes at a time), Work = 3.00 J

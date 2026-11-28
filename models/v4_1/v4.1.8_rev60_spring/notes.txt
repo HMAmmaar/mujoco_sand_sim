@@ -1,0 +1,13 @@
+Iteration: v4.1.8 — -60 RPM Control with Same Spring Bias (Pre-KKT)
+Phase 3: Reverting to +60 RPM + Adding a Spring Return Bias (v4.1.6 - v4.1.9)
+
+Thought Process:
+Verify whether -60 RPM improves with the same spring bias or if +60 RPM remains superior even when spring-assisted.
+
+Changes from Previous (v4.1.7):
+- Changed crank spin from +60 RPM to -60 RPM (all geometry and spring k=0.05 identical to v4.1.7).
+
+Results (Pre-KKT solver, 4.0 s, depth=60 mm):
+- dX = +0.32 mm (+0.08 mm/s), dY = +1.20 mm, dZ = +12.93 mm
+- Peak torque = 0.490 N*m, Work = 2.78 J
+- Takeaway: Confirms +60 RPM is definitively superior even with a return spring.

@@ -1,0 +1,13 @@
+Iteration: v4.1.12 — Thin 3 mm Blade + Sandfish Hull, 0 deg In-Phase (Pre-KKT)
+Phase 4: Thin 3 mm Blade & 180 deg Alternating Gait Ablation (v4.1.10 - v4.1.13)
+
+Thought Process:
+Combine the low-drag 3 mm folding blade (50 x 36 x 3 mm) with the tapered sandfish hull under 0 deg in-phase breaststroke.
+
+Changes from Previous (v4.1.11):
+- Swapped original v4.1 fairing for the sandfish fairing STL (density=1100); kept 50 x 36 x 3 mm blade, slim clevis, spring k=0.03, 0 deg in-phase, +60 RPM.
+
+Results (Pre-KKT solver, 4.0 s, depth=60 mm):
+- dX = -2.47 mm (-0.62 mm/s), dY = +0.75 mm, dZ = +11.47 mm
+- Peak torque = 0.324 N*m, Work = 2.03 J
+- Takeaway: Torque dropped dramatically, but the downward-sloping sandfish snout still hurt net forward progress.

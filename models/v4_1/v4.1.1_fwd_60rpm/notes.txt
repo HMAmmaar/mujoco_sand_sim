@@ -1,0 +1,14 @@
+Iteration: v4.1.1 — Forward Spin (+60 RPM, 4.0 s, Pre-KKT)
+Phase 1: Establishing the Baseline & Crank Direction (v4.1.0 - v4.1.2)
+
+Thought Process:
+Reverse the crank spin direction from -60 RPM to +60 RPM and extend the run to 4.0 s so the paddle power stroke occurs during the longer, slower ~197 deg inner sweep instead of the fast outer sweep.
+
+Changes from Previous (v4.1.0):
+- Geometry unchanged (untouched v4.1 CAD).
+- Reversed crank direction from -60 RPM to +60 RPM; extended duration from 2.0 s to 4.0 s.
+
+Results (Pre-KKT solver, 4.0 s, depth=60 mm):
+- dX = +1.45 mm (+0.36 mm/s), dY = +0.77 mm, dZ = +3.37 mm
+- Peak torque = 0.531 N*m, Work = 3.01 J
+- Takeaway: +60 RPM outperformed -60 RPM, though net progress remained small.

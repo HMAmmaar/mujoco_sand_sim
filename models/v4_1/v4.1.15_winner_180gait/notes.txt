@@ -1,0 +1,12 @@
+Iteration: v4.1.15 — Shielded BE_Base + 58x40x3 mm Flap + Arrowhead Hull, 180 deg Gait (Pre-KKT)
+Phase 5: Shielding BE_Base & Symmetric Arrowhead Hull (v4.1.14 - v4.1.16)
+
+Thought Process:
+Evaluate the shielded BE_Base + 58 x 40 x 3 mm blade + arrowhead fairing design under the 180 deg alternating crawl gait.
+
+Changes from Previous (v4.1.14):
+- Phase-shifted bottom linkage by 180 deg (alternating crawl gait); geometry identical to v4.1.14.
+
+Results (Pre-KKT solver, 4.0 s, depth=60 mm):
+- dX = +5.36 mm (+1.34 mm/s), dY = -0.57 mm, dZ = +16.20 mm
+- Peak torque = 0.190 N*m, Work = 1.69 J

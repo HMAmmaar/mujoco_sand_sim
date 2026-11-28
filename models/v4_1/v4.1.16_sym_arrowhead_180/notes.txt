@@ -1,0 +1,13 @@
+Iteration: v4.1.16 — Vertically Symmetric Arrowhead Nose, 180 deg Gait (Pre-KKT)
+Phase 5: Shielding BE_Base & Symmetric Arrowhead Hull (v4.1.14 - v4.1.16)
+
+Thought Process:
+Remove the residual downward bevel on the arrowhead nose to confirm whether strict vertical symmetry eliminates pitching instability and improves forward progress.
+
+Changes from Previous (v4.1.15):
+- Replaced v4.1.14 arrowhead fairing STL with vertically symmetric arrowhead fairing STL (v4.1.16_fairing_sym_arrowhead.stl).
+
+Results (Pre-KKT solver, 4.0 s, depth=60 mm):
+- dX = +5.89 mm (+1.47 mm/s), dY = -0.54 mm, dZ = +14.17 mm
+- Peak torque = 0.191 N*m, Work = 1.70 J
+- Takeaway: Vertical symmetry prevents nose-down/up pitching instability and locks in the symmetric arrowhead hull concept.

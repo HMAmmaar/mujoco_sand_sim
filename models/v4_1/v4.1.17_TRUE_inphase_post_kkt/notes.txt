@@ -1,0 +1,14 @@
+Iteration: v4.1.17 — Design Winner: 0 deg In-Phase Breaststroke (Post-KKT)
+Phase 6: The KKT Physics Breakthrough (v4.1.17 - v4.1.19)
+
+Thought Process:
+Auditing granular_engine.py revealed why even an 18:1 paddle drag ratio only moved 1.4 - 5.9 mm in 4.0 s: _stabilize_wrenches previously applied implicit RFT damping without MuJoCo's equality-constraint Jacobians (efc_J), causing the solver to treat closed-loop 4-bar + gear constraints as stiff resistance and wipe out ~88% of paddle thrust. After fixing _stabilize_wrenches with the exact KKT saddle-point constraint solve (data.ne, data.efc_J), we re-ran the exact frozen v4.1.14 model with zero geometry changes.
+
+Changes from Previous (v4.1.14 geometry, Post-KKT solver):
+- Model geometry identical to v4.1.14 (shielded BE_Base, 58 x 40 x 3 mm flap, spring k=0.03, arrowhead fairing, 0 deg in-phase, +60 RPM).
+- Simulator upgraded with exact KKT constraint solve in granular_engine.py.
+
+Results (Post-KKT solver, 4.0 s, depth=60 mm):
+- dX = +60.77 mm (+15.19 mm/s — 4.1x faster than v4.1!), dY = +2.25 mm (tracks almost dead-straight), dZ = +59.50 mm
+- Peak torque = 0.409 N*m, Work = 1.98 J, COT = 4.64
+- Takeaway: Once true linkage physics were resolved, 0 deg in-phase beat 180 deg alternating by 2.6x with near-zero yaw drift!

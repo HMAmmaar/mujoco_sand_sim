@@ -1,0 +1,14 @@
+Iteration: v4.1.3 — Flipped Flap Stop (-60 RPM, Pre-KKT)
+Phase 2: Flipping the Flap Stop & Testing a Sandfish Snout (v4.1.3 - v4.1.5)
+
+Thought Process:
+Looking at v4.1.1, we tested whether locking the passive flap open on the fast outer stroke (-60 RPM) would generate higher dynamic thrust impulse.
+
+Changes from Previous (v4.1.2):
+- Flipped Paddle_Flap hinge stop from [-1.45, 0.0] rad to [0.0, +1.45] rad with zero spring stiffness (k=0.0).
+- Driven at -60 RPM.
+
+Results (Pre-KKT solver, 4.0 s, depth=60 mm):
+- dX = -1.14 mm (backwards, -0.29 mm/s), dY = -0.20 mm, dZ = +3.93 mm
+- Peak torque = 0.564 N*m, Work = 3.33 J
+- Takeaway: Passive flaps in dense sand take ~0.35 s to swing open on reversal, so the fast outer stroke ended before the flap opened.

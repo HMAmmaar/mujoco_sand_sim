@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 
 from test_v4_2_breakthrough import apply_180_phase, apply_thin_3mm_flap
-from test_v4_2_fixes import MODELS, ROOT, make_variant_xml, run_case, write_binary_stl
+from test_v4_2_fixes import BASE_V41_XML, MODELS, ROOT, V41_MODELS, make_variant_xml, run_case, write_binary_stl
 
 
 def build_arrowhead_fairing_stl(path: Path) -> None:
@@ -84,7 +84,10 @@ def build_v42_winner_xml(base_xml: str, alternating_180: bool = False) -> str:
         use_sandfish_fairing=True,
     )
     # Point to arrowhead fairing STL with realistic PLA shell mass (~0.35 kg effective -> density 1300)
-    xml = xml.replace("fairing_v4_2_test.stl", "fairing_v4_2_arrowhead.stl")
+    xml = xml.replace(
+        "v4_1/v4.1.5_full_sandfish/v4.1.5_fairing_sandfish.stl",
+        "v4_1/v4.1.14_winner_inphase/v4.1.14_fairing_arrowhead.stl",
+    )
     xml = xml.replace('density="450"', 'density="1300"')
 
     # Shield BE_Base inside the fairing (contype=0 on internal bar) so only the slim hinge stub
@@ -116,18 +119,24 @@ def build_v42_winner_xml(base_xml: str, alternating_180: bool = False) -> str:
 
 
 def main() -> None:
-    base_xml = (MODELS / "burrowing_robot_v4_1.xml").read_text(encoding="utf-8")
-    build_arrowhead_fairing_stl(MODELS / "fairing_v4_2_arrowhead.stl")
+    base_xml = BASE_V41_XML.read_text(encoding="utf-8")
+    arrowhead_stl = V41_MODELS / "v4.1.14_winner_inphase" / "v4.1.14_fairing_arrowhead.stl"
+    arrowhead_stl.parent.mkdir(parents=True, exist_ok=True)
+    build_arrowhead_fairing_stl(arrowhead_stl)
 
-    xml_l = MODELS / "v4_2_L_winner_inphase.xml"
+    dir_l = V41_MODELS / "v4.1.14_winner_inphase"
+    dir_l.mkdir(parents=True, exist_ok=True)
+    xml_l = dir_l / "v4.1.14_winner_inphase.xml"
     xml_l.write_text(build_v42_winner_xml(base_xml, alternating_180=False), encoding="utf-8")
 
-    xml_m = MODELS / "v4_2_M_winner_180gait.xml"
+    dir_m = V41_MODELS / "v4.1.15_winner_180gait"
+    dir_m.mkdir(parents=True, exist_ok=True)
+    xml_m = dir_m / "v4.1.15_winner_180gait.xml"
     xml_m.write_text(build_v42_winner_xml(base_xml, alternating_180=True), encoding="utf-8")
 
     print("\n=== RUNNING 4.0s v4.2 WINNER BENCHMARK (depth=60mm, +60 RPM) ===")
-    run_case("v4_2_L_winner_inphase", xml_l, rpm=+60.0, record=True)
-    run_case("v4_2_M_winner_180gait", xml_m, rpm=+60.0, record=True)
+    run_case("v4.1.14_winner_inphase", xml_l, rpm=+60.0, record=True)
+    run_case("v4.1.15_winner_180gait", xml_m, rpm=+60.0, record=True)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,14 @@
+Iteration: v4.2.0 — First Real Fusion 360 v4.2 CAD Validation (Raw Hollow Fairing)
+Phase 7: Real Fusion 360 v4.2 CAD Validation & Outer-Hull Fix (v4.2.0 - v4.2.1)
+
+Thought Process:
+Exported all 18 real Fusion 360 v4.2 CAD parts (thin 3 mm beveled Paddle_Flap_v4.2.stl, slim Paddle_Base_v4.2.stl clevis with O-ring notches, symmetric arrowhead Fairing_Top/Base_v4.2.stl with extended side slots shielding BE_Base, and 0 deg in-phase gear train) and ran them in MuJoCo to validate the real CAD before printing.
+
+Changes from Previous (vs. v4.1.17 proxy & v4.1.19 baseline):
+- Replaced all proxy geometry with the real exported Fusion 360 *_v4.2.stl parts.
+- Raw split hollow Fairing_Top_v4.2.stl and Fairing_Base_v4.2.stl left directly exposed to SurfaceDiscretizer.
+
+Results (Post-KKT solver, 4.0 s, depth=60 mm, +60 RPM):
+- dX = -0.88 mm (-0.22 mm/s), dY = +3.13 mm, dZ = +62.74 mm
+- Peak torque = 0.533 N*m, Work = 2.36 J
+- Diagnosis: The real v4.2 CAD paddles generated +1.092 N net forward thrust (+62% higher than v4.1.17's proxy flaps!), but passing hollow split fairing STLs into SurfaceDiscretizer caused interior gearbox cavity bulkheads (10,509 patches / 538.4 cm^2) to generate -1.086 N of phantom internal sand drag while inflating solid convex-hull mass to 0.718 kg.

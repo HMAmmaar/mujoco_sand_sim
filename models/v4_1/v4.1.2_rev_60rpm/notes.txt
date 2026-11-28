@@ -1,0 +1,14 @@
+Iteration: v4.1.2 — Reverse Spin (-60 RPM, 4.0 s, Pre-KKT)
+Phase 1: Establishing the Baseline & Crank Direction (v4.1.0 - v4.1.2)
+
+Thought Process:
+Extend the original -60 RPM baseline direction to a full 4.0 s for a direct, apples-to-apples comparison against v4.1.1 (+60 RPM).
+
+Changes from Previous (v4.1.1):
+- Geometry unchanged (untouched v4.1 CAD).
+- Switched crank direction back to -60 RPM at 4.0 s duration.
+
+Results (Pre-KKT solver, 4.0 s, depth=60 mm):
+- dX = -1.42 mm (backwards, -0.35 mm/s), dY = -0.14 mm, dZ = +2.57 mm
+- Peak torque = 0.532 N*m, Work = 3.03 J
+- Takeaway: +60 RPM is clearly superior to -60 RPM; next we investigated why net progress was still small.

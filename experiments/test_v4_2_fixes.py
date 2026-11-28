@@ -24,7 +24,8 @@ if str(ROOT) not in sys.path:
 from granular_mujoco import SimulationConfig, run_simulation
 
 MODELS = ROOT / "models"
-REPORTS = ROOT / "reports" / "v4_2"
+V41_MODELS = MODELS / "v4_1"
+BASE_V41_XML = V41_MODELS / "v4.1.0_baseline" / "v4.1.0_baseline.xml"
 
 
 def write_binary_stl(path: Path, triangles: np.ndarray) -> None:
@@ -158,7 +159,7 @@ def make_variant_xml(
     if use_sandfish_fairing:
         xml = xml.replace(
             '<mesh name="m_fairing_top"  file="Fairing_Top_v4.1.stl"      scale="0.001 0.001 0.001"/>',
-            '<mesh name="m_fairing_v4_2" file="../../mujoco_sand_sim/models/fairing_v4_2_test.stl" scale="0.001 0.001 0.001"/>',
+            '<mesh name="m_fairing_v4_2" file="../../mujoco_sand_sim/models/v4_1/v4.1.5_full_sandfish/v4.1.5_fairing_sandfish.stl" scale="0.001 0.001 0.001"/>',
         )
         xml = xml.replace(
             '<geom name="g_fairing_top"  type="mesh" mesh="m_fairing_top"  rgba="0.22 0.55 0.78 0.90"/>\n      <geom name="g_fairing_base" type="mesh" mesh="m_fairing_base" rgba="0.18 0.45 0.68 0.90"/>',
@@ -168,7 +169,7 @@ def make_variant_xml(
 
 
 def run_case(name: str, xml_path: Path, rpm: float, record: bool = False):
-    run_dir = REPORTS / name
+    run_dir = xml_path.parent
     run_dir.mkdir(parents=True, exist_ok=True)
     cfg = SimulationConfig(
         model_path=str(xml_path),
@@ -203,8 +204,10 @@ def run_case(name: str, xml_path: Path, rpm: float, record: bool = False):
 
 
 def main() -> None:
-    base_xml = (MODELS / "burrowing_robot_v4_1.xml").read_text(encoding="utf-8")
-    build_sandfish_fairing_stl(MODELS / "fairing_v4_2_test.stl")
+    base_xml = BASE_V41_XML.read_text(encoding="utf-8")
+    sandfish_stl = V41_MODELS / "v4.1.5_full_sandfish" / "v4.1.5_fairing_sandfish.stl"
+    sandfish_stl.parent.mkdir(parents=True, exist_ok=True)
+    build_sandfish_fairing_stl(sandfish_stl)
 
     def make_cfg(rng: str, stiff: str, sandfish: bool, flap_scale: float = 1.25, density: int = 1100) -> str:
         txt = make_variant_xml(
@@ -222,15 +225,17 @@ def main() -> None:
         return txt
 
     cases = [
-        ("v4_2_D_fwd60_passive", make_cfg("-1.45 0.0", "0.0005", sandfish=True), +60.0),
-        ("v4_2_E_fwd60_spring",  make_cfg("-1.10 0.0", "0.05",   sandfish=True), +60.0),
-        ("v4_2_F_rev60_spring",  make_cfg("-1.10 0.0", "0.05",   sandfish=True), -60.0),
-        ("v4_2_G_fwd60_v41hull", make_cfg("-1.10 0.0", "0.05",   sandfish=False), +60.0),
+        ("v4.1.6_fwd60_passive", make_cfg("-1.45 0.0", "0.0005", sandfish=True), +60.0),
+        ("v4.1.7_fwd60_spring",  make_cfg("-1.10 0.0", "0.05",   sandfish=True), +60.0),
+        ("v4.1.8_rev60_spring",  make_cfg("-1.10 0.0", "0.05",   sandfish=True), -60.0),
+        ("v4.1.9_fwd60_v41hull", make_cfg("-1.10 0.0", "0.05",   sandfish=False), +60.0),
     ]
 
     print("\n=== RUNNING 4.0s PHASE-FIXED ABLATION (depth=60mm) ===")
     for name, txt, rpm in cases:
-        p = MODELS / f"{name}.xml"
+        run_dir = V41_MODELS / name
+        run_dir.mkdir(parents=True, exist_ok=True)
+        p = run_dir / f"{name}.xml"
         p.write_text(txt, encoding="utf-8")
         run_case(name, p, rpm=rpm, record=False)
 

@@ -1,0 +1,14 @@
+Iteration: v4.1.5 — Asymmetric Sandfish Snout Fairing (-60 RPM, Pre-KKT)
+Phase 2: Flipping the Flap Stop & Testing a Sandfish Snout (v4.1.3 - v4.1.5)
+
+Thought Process:
+Tested whether a downward-sloping "sandfish lizard" snout bevel + flared blunt rear anchor would generate downward lift to counter free-surface upward pitching (+Z drift) and reduce backward slip.
+
+Changes from Previous (v4.1.4):
+- Replaced blunt v4.1 fairing with custom asymmetric sandfish-wedge STL (30 deg downward-sloping nose + blunt rear anchor).
+- Kept slim clevis, 1.25x flap, flipped stop [0.0, +1.45] rad, and -60 RPM.
+
+Results (Pre-KKT solver, 4.0 s, depth=60 mm):
+- dX = -9.62 mm (backwards, -2.41 mm/s), dY = +1.25 mm, dZ = +24.68 mm (surfacing!)
+- Peak torque = 0.468 N*m, Work = 2.70 J
+- Takeaway: Fast outer stroke (-60 RPM) outran passive flap opening, while the downward-sloping snout acted like a wedge that plowed the robot up and backwards.

@@ -1,0 +1,13 @@
+Iteration: v4.1.9 — Spring-Biased Paddles on Original v4.1 Hull (+60 RPM, Pre-KKT)
+Phase 3: Reverting to +60 RPM + Adding a Spring Return Bias (v4.1.6 - v4.1.9)
+
+Thought Process:
+Isolate how much of v4.1.7's gain came from the spring-biased paddles vs. the tapered fairing hull by testing the exact v4.1.7 paddles on the original blunt v4.1 fairing.
+
+Changes from Previous (v4.1.7):
+- Reverted fairing back to original blunt v4.1 Fairing_Top/Base STLs while keeping slim clevis, 1.25x flap, spring bias (k=0.05), and +60 RPM.
+
+Results (Pre-KKT solver, 4.0 s, depth=60 mm):
+- dX = +1.23 mm (+0.31 mm/s), dY = +0.73 mm, dZ = +3.32 mm
+- Peak torque = 0.478 N*m, Work = 2.74 J
+- Takeaway: Streamlined nose + flared tail reduced hull drag (vs v4.1.7's +3.41 mm), and v4.1's stop direction + O-ring spring bias should be retained.

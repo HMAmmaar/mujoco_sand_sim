@@ -1,0 +1,12 @@
+Iteration: v4.1.0 — Baseline (-60 RPM, 2.0 s, Pre-KKT)
+Phase 1: Establishing the Baseline & Crank Direction (v4.1.0 - v4.1.2)
+
+Thought Process:
+First, we needed to see what the untouched v4.1 CAD actually did in sand and establish a reference point before modifying any geometry or gait parameters. Because Hoeken's 4-bar linkage has an asymmetric cycle (~197 deg slow inner sweep vs. ~163 deg fast outer sweep), crank spin direction determines which half-cycle is slow (high-thrust) vs. fast (recovery).
+
+Changes from Previous:
+- Initial baseline model using untouched v4.1 Fusion STLs (14.8 mm thick Paddle_Flap, bulky Paddle_Base, blunt symmetric fairing, 0 deg in-phase gait, -60 RPM).
+
+Results (Pre-KKT solver, 2.0 s, depth=60 mm):
+- dX = +1.95 mm, dY = -0.09 mm, dZ = +0.31 mm
+- Peak torque = 1.257 N*m (startup spike), Work = 1.67 J

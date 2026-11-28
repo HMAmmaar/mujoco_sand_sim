@@ -1,0 +1,13 @@
+Iteration: v4.1.7 — +60 RPM with Light Return Spring Bias (Pre-KKT)
+Phase 3: Reverting to +60 RPM + Adding a Spring Return Bias (v4.1.6 - v4.1.9)
+
+Thought Process:
+Adding a light elastic return spring (rubber band / silicone O-ring) biasing the flap open toward 0 rad should make the blade snap open immediately at stroke reversal instead of lagging in dense sand.
+
+Changes from Previous (v4.1.6):
+- Added flap hinge spring return bias (stiffness=0.05, range [-1.10, 0.0] rad).
+- Kept +60 RPM, slim clevis, 1.25x flap, and sandfish fairing.
+
+Results (Pre-KKT solver, 4.0 s, depth=60 mm):
+- dX = +3.41 mm (+0.85 mm/s — 2.6x jump over passive v4.1.6!), dY = +1.63 mm, dZ = +14.22 mm
+- Peak torque = 0.464 N*m, Work = 2.58 J

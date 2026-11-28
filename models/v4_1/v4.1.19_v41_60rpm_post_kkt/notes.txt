@@ -1,0 +1,13 @@
+Iteration: v4.1.19 — Original v4.1 Reference Re-Run (Post-KKT)
+Phase 6: The KKT Physics Breakthrough (v4.1.17 - v4.1.19)
+
+Thought Process:
+Re-run the original untouched v4.1 CAD at +60 RPM with the fixed KKT constraint solver to establish an accurate apples-to-apples v4.1 vs. v4.2 benchmark.
+
+Changes from Previous (v4.1.1 geometry, Post-KKT solver):
+- Untouched v4.1 CAD STLs at +60 RPM, 0 deg in-phase.
+- Simulator upgraded with exact KKT constraint solve in granular_engine.py.
+
+Results (Post-KKT solver, 4.0 s, depth=60 mm):
+- dX = +14.66 mm (+3.67 mm/s), dY = -7.23 mm, dZ = +61.34 mm
+- Peak torque = 0.577 N*m, Work = 2.43 J

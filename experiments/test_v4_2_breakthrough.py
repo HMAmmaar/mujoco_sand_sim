@@ -12,8 +12,10 @@ from __future__ import annotations
 import math
 from pathlib import Path
 from test_v4_2_fixes import (
+    BASE_V41_XML,
     MODELS,
     ROOT,
+    V41_MODELS,
     build_sandfish_fairing_stl,
     make_variant_xml,
     run_case,
@@ -67,14 +69,22 @@ def apply_thin_3mm_flap(xml: str, length_m: float = 0.050, height_m: float = 0.0
 
 
 def main() -> None:
-    base_xml = (MODELS / "burrowing_robot_v4_1.xml").read_text(encoding="utf-8")
-    build_sandfish_fairing_stl(MODELS / "fairing_v4_2_test.stl")
+    base_xml = BASE_V41_XML.read_text(encoding="utf-8")
+    sandfish_stl = V41_MODELS / "v4.1.5_full_sandfish" / "v4.1.5_fairing_sandfish.stl"
+    sandfish_stl.parent.mkdir(parents=True, exist_ok=True)
+    build_sandfish_fairing_stl(sandfish_stl)
 
-    # Test H: 180-deg alternating crawl gait on existing v4.1 (zero new parts!)
-    xml_h = MODELS / "v4_2_H_180gait_v41.xml"
-    xml_h.write_text(apply_180_phase(base_xml), encoding="utf-8")
+    def write_xml(name: str, txt: str) -> Path:
+        run_dir = V41_MODELS / name
+        run_dir.mkdir(parents=True, exist_ok=True)
+        p = run_dir / f"{name}.xml"
+        p.write_text(txt, encoding="utf-8")
+        return p
 
-    # Test I: Thin 3mm folding flap (50x36x3mm) + slim clevis + light spring + sandfish fairing (in-phase)
+    # 180-deg alternating crawl gait on existing v4.1 (zero new parts!)
+    xml_h = write_xml("v4.1.10_180gait_v41", apply_180_phase(base_xml))
+
+    # Thin 3mm folding flap (50x36x3mm) + slim clevis + light spring + sandfish fairing (in-phase)
     txt_i = make_variant_xml(
         base_xml, flip_stop=False, slim_paddle_base=True, flap_scale_x=1.0, use_sandfish_fairing=True
     )
@@ -84,15 +94,13 @@ def main() -> None:
         'range="-1.48 0.0" damping="0.0003" stiffness="0.03"',
     )
     txt_i = apply_thin_3mm_flap(txt_i, length_m=0.050, height_m=0.036, thick_m=0.003)
-    xml_i = MODELS / "v4_2_I_thin3mm_flap_inphase.xml"
-    xml_i.write_text(txt_i, encoding="utf-8")
+    xml_i = write_xml("v4.1.12_thin3mm_inphase", txt_i)
 
-    # Test J: Thin 3mm folding flap + slim clevis + 180-deg alternating gait + sandfish fairing
+    # Thin 3mm folding flap + slim clevis + 180-deg alternating gait + sandfish fairing
     txt_j = apply_180_phase(txt_i)
-    xml_j = MODELS / "v4_2_J_thin3mm_flap_180gait.xml"
-    xml_j.write_text(txt_j, encoding="utf-8")
+    xml_j = write_xml("v4.1.13_thin3mm_180gait", txt_j)
 
-    # Test K: Thin 3mm folding flap + slim clevis + v4.1 ORIGINAL fairing (so we isolate flap gain vs fairing!)
+    # Thin 3mm folding flap + slim clevis + v4.1 ORIGINAL fairing (so we isolate flap gain vs fairing!)
     txt_k = make_variant_xml(
         base_xml, flip_stop=False, slim_paddle_base=True, flap_scale_x=1.0, use_sandfish_fairing=False
     )
@@ -101,14 +109,13 @@ def main() -> None:
         'range="-1.48 0.0" damping="0.0003" stiffness="0.03"',
     )
     txt_k = apply_thin_3mm_flap(txt_k, length_m=0.050, height_m=0.036, thick_m=0.003)
-    xml_k = MODELS / "v4_2_K_thin3mm_v41hull.xml"
-    xml_k.write_text(txt_k, encoding="utf-8")
+    xml_k = write_xml("v4.1.11_thin3mm_v41hull", txt_k)
 
     print("\n=== RUNNING 4.0s BREAKTHROUGH ABLATION (depth=60mm, +60 RPM) ===")
-    s_h = run_case("v4_2_H_180gait_v41", xml_h, rpm=+60.0, record=False)
-    s_k = run_case("v4_2_K_thin3mm_v41hull", xml_k, rpm=+60.0, record=False)
-    s_i = run_case("v4_2_I_thin3mm_inphase", xml_i, rpm=+60.0, record=True)
-    s_j = run_case("v4_2_J_thin3mm_180gait", xml_j, rpm=+60.0, record=True)
+    s_h = run_case("v4.1.10_180gait_v41", xml_h, rpm=+60.0, record=False)
+    s_k = run_case("v4.1.11_thin3mm_v41hull", xml_k, rpm=+60.0, record=False)
+    s_i = run_case("v4.1.12_thin3mm_inphase", xml_i, rpm=+60.0, record=True)
+    s_j = run_case("v4.1.13_thin3mm_180gait", xml_j, rpm=+60.0, record=True)
 
 
 if __name__ == "__main__":

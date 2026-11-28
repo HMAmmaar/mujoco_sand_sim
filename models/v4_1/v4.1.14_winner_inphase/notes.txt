@@ -1,0 +1,17 @@
+Iteration: v4.1.14 — Shielded BE_Base + 58x40x3 mm Flap + Arrowhead Hull, 0 deg In-Phase (Pre-KKT)
+Phase 5: Shielding BE_Base & Symmetric Arrowhead Hull (v4.1.14 - v4.1.16)
+
+Thought Process:
+Per-body force inspection showed the exposed BE_Base linkage bar sweeping outside the fairing generated -2.75 N of drag during recovery, while the sandfish snout caused upward pitching. To fix both:
+1. Enclose BE_Base inside fairing side slots (only a minimal 4 x 16 x 2 mm clevis knuckle sticks out).
+2. Scale the thin 3 mm blade up to 58 x 40 x 3 mm.
+3. Build a true ~22 deg arrowhead fairing with a flared blunt rear anchor collar at X = -58 mm.
+
+Changes from Previous (v4.1.12):
+- Shielded BE_Base (contype=0 on coupler bar) + minimal 4 x 16 x 2 mm clevis stub.
+- Enlarged thin 3 mm flap to 58 x 40 x 3 mm (range [-1.52, 0.0], stiffness=0.03).
+- Replaced sandfish fairing with arrowhead fairing STL (density=1300).
+
+Results (Pre-KKT solver, 4.0 s, depth=60 mm):
+- dX = +1.40 mm (+0.35 mm/s), dY = +0.07 mm, dZ = +4.81 mm
+- Peak torque = 0.291 N*m, Work = 1.79 J (lowest energy yet for in-phase).

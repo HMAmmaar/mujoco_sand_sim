@@ -1,0 +1,14 @@
+Iteration: v4.1.18 — 180 deg Alternating Crawl (Post-KKT)
+Phase 6: The KKT Physics Breakthrough (v4.1.17 - v4.1.19)
+
+Thought Process:
+Re-run the exact frozen v4.1.15 (180 deg alternating crawl) design under the accurate KKT constraint solver to make an unbiased comparison against 0 deg in-phase (v4.1.17).
+
+Changes from Previous (v4.1.15 geometry, Post-KKT solver):
+- Model geometry identical to v4.1.15 (180 deg alternating crawl, +60 RPM).
+- Simulator upgraded with exact KKT constraint solve in granular_engine.py.
+
+Results (Post-KKT solver, 4.0 s, depth=60 mm):
+- dX = +23.73 mm (+5.93 mm/s), dY = -22.13 mm (severe lateral yaw drift!), dZ = +52.61 mm
+- Peak torque = 0.332 N*m, Work = 2.08 J
+- Takeaway: Alternating asymmetric thrusts wiggle the nose sideways (-22.13 mm yaw), making 0 deg in-phase breaststroke the clear gait winner for v4.2 CAD.
