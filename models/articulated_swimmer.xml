@@ -1,0 +1,32 @@
+<mujoco model="articulated_swimmer">
+  <compiler angle="radian"/>
+  <option timestep="0.002" gravity="0 0 -9.81" integrator="implicitfast"/>
+
+  <worldbody>
+    <body name="link_0" pos="0 0 0">
+      <freejoint name="root"/>
+      <geom name="geom_0" type="capsule" fromto="0 0 0  -0.12 0 0" size="0.022" density="1500" rgba="0.9 0.35 0.25 1"/>
+
+      <body name="link_1" pos="-0.12 0 0">
+        <joint name="joint_1" type="hinge" axis="0 0 1" range="-0.9 0.9" damping="0.2"/>
+        <geom name="geom_1" type="capsule" fromto="0 0 0  -0.12 0 0" size="0.02" density="1500" rgba="0.9 0.55 0.25 1"/>
+
+        <body name="link_2" pos="-0.12 0 0">
+          <joint name="joint_2" type="hinge" axis="0 0 1" range="-0.9 0.9" damping="0.2"/>
+          <geom name="geom_2" type="capsule" fromto="0 0 0  -0.12 0 0" size="0.018" density="1500" rgba="0.3 0.7 0.85 1"/>
+
+          <body name="link_3" pos="-0.12 0 0">
+            <joint name="joint_3" type="hinge" axis="0 0 1" range="-0.9 0.9" damping="0.2"/>
+            <geom name="geom_3" type="capsule" fromto="0 0 0  -0.12 0 0" size="0.016" density="1500" rgba="0.25 0.5 0.9 1"/>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <position name="act_1" joint="joint_1" kp="25" kv="1.5"/>
+    <position name="act_2" joint="joint_2" kp="25" kv="1.5"/>
+    <position name="act_3" joint="joint_3" kp="25" kv="1.5"/>
+  </actuator>
+</mujoco>

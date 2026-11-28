@@ -1,0 +1,23 @@
+# Python caches & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+
+# Test & tool caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Simulation logs & large binary data dumps
+*.npz
+MUJOCO_LOG.TXT
+
+# OS files
+.DS_Store
+Thumbs.db

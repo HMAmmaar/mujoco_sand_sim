@@ -1,0 +1,26 @@
+<mujoco model="wedge_plow">
+  <compiler angle="radian"/>
+  <option timestep="0.002" gravity="0 0 0" integrator="implicitfast"/>
+
+  <asset>
+    <!-- Symmetric 3D triangular-prism wedge pointing toward +X -->
+    <mesh name="wedge_mesh"
+          vertex="0.05  0.00 -0.04
+                  0.05  0.00  0.04
+                 -0.05 -0.04 -0.04
+                 -0.05  0.04 -0.04
+                 -0.05 -0.04  0.04
+                 -0.05  0.04  0.04"/>
+  </asset>
+
+  <worldbody>
+    <body name="wedge" pos="0 0 0">
+      <joint name="slide_x" type="slide" axis="1 0 0" range="-10 10"/>
+      <geom name="wedge_geom" type="mesh" mesh="wedge_mesh" mass="1.0" rgba="0.3 0.75 0.45 1"/>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <velocity name="vx" joint="slide_x" kv="5000"/>
+  </actuator>
+</mujoco>

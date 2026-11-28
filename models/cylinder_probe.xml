@@ -1,0 +1,17 @@
+<mujoco model="cylinder_probe">
+  <compiler angle="radian"/>
+  <option timestep="0.002" gravity="0 0 0" integrator="implicitfast"/>
+
+  <worldbody>
+    <body name="cylinder_body" pos="0 0 0">
+      <joint name="slide_x" type="slide" axis="1 0 0" range="-10 10"/>
+      <joint name="slide_z" type="slide" axis="0 0 1" range="-2 2"/>
+      <geom name="cyl_geom" type="cylinder" size="0.025 0.04" mass="0.8" rgba="0.85 0.45 0.2 1"/>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <velocity name="vx" joint="slide_x" kv="5000"/>
+    <position name="pz" joint="slide_z" kp="5000" kv="500"/>
+  </actuator>
+</mujoco>
