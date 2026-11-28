@@ -981,9 +981,9 @@ def run_simulation(
 
     wall_start = time.perf_counter()
     try:
-        with engine.attached(user_control_callback=control_callback):
-            mujoco.mj_forward(model, data)
-            if config.headless:
+        if config.headless:
+            with engine.attached(user_control_callback=control_callback):
+                mujoco.mj_forward(model, data)
                 for step_idx in range(total_steps):
                     mujoco.mj_step(model, data, nstep=substeps)
                     if step_idx % log_every == 0:
@@ -1008,12 +1008,25 @@ def run_simulation(
                             next_frame_t += frame_dt
                     if data.time >= config.duration:
                         break
-            else:
-                from mujoco import viewer as mj_viewer
+        else:
+            from mujoco import viewer as mj_viewer
 
-                render_interval = 1.0 / 60.0
-                last_render = time.perf_counter()
-                with mj_viewer.launch_passive(model, data) as viewer:
+            # Do NOT register global mjcb_control while launch_passive is open:
+            # MuJoCo's viewer thread holds its internal mutex during UI/sync
+            # calls and invoking a Python mjcb_control callback from that thread
+            # causes an ABBA GIL deadlock on Windows ("Not Responding").
+            mujoco.set_mjcb_control(None)
+            mujoco.mj_step1(model, data)
+            if control_callback is not None:
+                control_callback(model, data)
+            engine.apply_forces(data, mode="replace")
+            mujoco.mj_forward(model, data)
+
+            render_interval = 1.0 / 30.0
+            last_render = time.perf_counter()
+            with mj_viewer.launch_passive(model, data) as viewer:
+                left_txt, right_txt = tracker.viewer_texts(data, engine)
+                with viewer.lock():
                     _update_scene_overlays(
                         viewer.user_scn,
                         data,
@@ -1029,27 +1042,53 @@ def run_simulation(
                         tracker=tracker,
                         reset_scene=True,
                     )
-                    if config.show_hud:
-                        left_txt, right_txt = tracker.viewer_texts(data, engine)
-                        viewer.set_texts(
-                            (
-                                int(mujoco.mjtFontScale.mjFONTSCALE_150),
-                                int(mujoco.mjtGridPos.mjGRID_TOPLEFT),
-                                left_txt,
-                                right_txt,
-                            )
+                if config.show_hud:
+                    viewer.set_texts(
+                        (
+                            int(mujoco.mjtFontScale.mjFONTSCALE_150),
+                            int(mujoco.mjtGridPos.mjGRID_TOPLEFT),
+                            left_txt,
+                            right_txt,
                         )
-                    viewer.sync()
-                    step_idx = 0
-                    while viewer.is_running() and data.time < config.duration:
-                        mujoco.mj_step(model, data, nstep=substeps)
-                        if step_idx % log_every == 0:
-                            logger.record(data, engine.last_stats)
-                        step_idx += 1
+                    )
+                viewer.sync()
+                step_idx = 0
+                while viewer.is_running() and data.time < config.duration:
+                    for _ in range(substeps):
+                        mujoco.mj_step1(model, data)
+                        if control_callback is not None:
+                            control_callback(model, data)
+                        engine.apply_forces(data, mode="replace")
+                        mujoco.mj_step2(model, data)
 
-                        if recorder is not None and data.time + 1e-9 >= next_frame_t:
-                            tracker.update(data, engine)
-                            recorder.capture(
+                    if step_idx % log_every == 0:
+                        logger.record(data, engine.last_stats)
+                    step_idx += 1
+
+                    if recorder is not None and data.time + 1e-9 >= next_frame_t:
+                        tracker.update(data, engine)
+                        recorder.capture(
+                            data,
+                            engine,
+                            surface_z=config.surface_z,
+                            tracked_body_id=logger.tracked_body_id,
+                            show_forces=config.show_forces,
+                            force_scale=config.force_scale,
+                            show_patches=config.show_patches,
+                            show_grid=config.show_grid,
+                            show_trail=config.show_trail,
+                            grid_spacing=config.grid_spacing,
+                            tracker=tracker,
+                            show_hud=config.show_hud,
+                        )
+                        next_frame_t += frame_dt
+
+                    now = time.perf_counter()
+                    if now - last_render >= render_interval:
+                        left_txt, right_txt = tracker.viewer_texts(data, engine)
+                        with viewer.lock():
+                            _update_scene_overlays(
+                                viewer.user_scn,
                                 data,
                                 engine,
                                 surface_z=config.surface_z,
@@ -1061,46 +1100,26 @@ def run_simulation(
                                 show_trail=config.show_trail,
                                 grid_spacing=config.grid_spacing,
                                 tracker=tracker,
-                                show_hud=config.show_hud,
+                                reset_scene=True,
                             )
-                            next_frame_t += frame_dt
-
-                        now = time.perf_counter()
-                        if now - last_render >= render_interval:
-                            left_txt, right_txt = tracker.viewer_texts(data, engine)
-                            with viewer.lock():
-                                _update_scene_overlays(
-                                    viewer.user_scn,
-                                    data,
-                                    engine,
-                                    surface_z=config.surface_z,
-                                    tracked_body_id=logger.tracked_body_id,
-                                    show_forces=config.show_forces,
-                                    force_scale=config.force_scale,
-                                    show_patches=config.show_patches,
-                                    show_grid=config.show_grid,
-                                    show_trail=config.show_trail,
-                                    grid_spacing=config.grid_spacing,
-                                    tracker=tracker,
-                                    reset_scene=True,
+                        if config.show_hud:
+                            viewer.set_texts(
+                                (
+                                    int(mujoco.mjtFontScale.mjFONTSCALE_150),
+                                    int(mujoco.mjtGridPos.mjGRID_TOPLEFT),
+                                    left_txt,
+                                    right_txt,
                                 )
-                                if config.show_hud:
-                                    viewer.set_texts(
-                                        (
-                                            int(mujoco.mjtFontScale.mjFONTSCALE_150),
-                                            int(mujoco.mjtGridPos.mjGRID_TOPLEFT),
-                                            left_txt,
-                                            right_txt,
-                                        )
-                                    )
-                            viewer.sync()
-                            last_render = now
+                            )
+                        viewer.sync()
+                        last_render = now
+                        time.sleep(0.001)
 
-                        if config.realtime:
-                            target_wall = data.time
-                            elapsed_wall = time.perf_counter() - wall_start
-                            if target_wall > elapsed_wall:
-                                time.sleep(min(target_wall - elapsed_wall, 0.02))
+                    if config.realtime:
+                        target_wall = data.time
+                        elapsed_wall = time.perf_counter() - wall_start
+                        if target_wall > elapsed_wall:
+                            time.sleep(min(target_wall - elapsed_wall, 0.02))
     finally:
         if recorder is not None:
             recorder.close()
